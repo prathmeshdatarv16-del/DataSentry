@@ -92,6 +92,14 @@ class MLAnomalyDetector:
         imputed_df = self.df[numeric_cols].copy()
 
         for col in numeric_cols:
+            # Nullable integer columns cannot hold a fractional median.
+            # Promote the working copy only; preserve the original row data.
+            if (
+                pd.api.types.is_integer_dtype(imputed_df[col])
+                and imputed_df[col].isna().any()
+            ):
+                imputed_df[col] = imputed_df[col].astype("float64")
+
             median_val = imputed_df[col].median()
 
             if pd.isna(median_val):

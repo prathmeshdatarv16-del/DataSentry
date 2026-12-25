@@ -131,3 +131,47 @@ def test_invalid_n_neighbors(sample_data):
             algorithm="lof",
             n_neighbors=0,
         )
+
+@pytest.mark.parametrize("dtype", ["Int64", "UInt64"])
+@pytest.mark.parametrize("algorithm", ["isolation_forest", "lof"])
+def test_nullable_integer_with_fractional_median_is_imputed(dtype, algorithm):
+    df = pd.DataFrame({
+        "value": pd.Series([1, 2, pd.NA, 3, 4], dtype=dtype),
+    })
+    original = df.copy(deep=True)
+
+    detector = MLAnomalyDetector(
+        df,
+        contamination=0.2,
+        algorithm=algorithm,
+        n_neighbors=2,
+    )
+    result = detector.detect_anomalies()
+
+    assert "error" not in result
+    assert result["evaluated_rows"] == len(df)
+    assert df.equals(original)
+    assert str(df["value"].dtype) == dtype
+
+
+@pytest.mark.parametrize("dtype", ["Int64", "UInt64"])
+@pytest.mark.parametrize("algorithm", ["isolation_forest", "lof"])
+def test_nullable_integer_all_missing_values_are_imputed(dtype, algorithm):
+    df = pd.DataFrame({
+        "value": pd.Series([pd.NA, pd.NA, pd.NA], dtype=dtype),
+    })
+    original = df.copy(deep=True)
+
+    detector = MLAnomalyDetector(
+        df,
+        contamination=0.2,
+        algorithm=algorithm,
+        n_neighbors=2,
+    )
+    result = detector.detect_anomalies()
+
+    assert "error" not in result
+    assert result["evaluated_rows"] == len(df)
+    assert df.equals(original)
+    assert str(df["value"].dtype) == dtype
+
